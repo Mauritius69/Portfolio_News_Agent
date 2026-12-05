@@ -1,0 +1,6 @@
+ticker,isin,name,asset_type,weight_pct,shares,topics
+LYPS.DE,LU0496786574,Amundi Core S&P 500 Swap UCITS ETF EUR Dist,ETF,,29.42409,S&P 500;US stock market;Federal Reserve;US inflation;US earnings
+IUSQ.DE,IE00B6R52259,iShares MSCI All Country World UCITS ETF USD Acc,ETF,,19.21562,MSCI ACWI;global equities;emerging markets;China economy;central banks
+EUNL.DE,IE00B4L5Y983,iShares Core MSCI World UCITS ETF USD Acc,ETF,,16.00939,MSCI World;developed markets;European stocks;big tech;ECB
+IUSN.DE,IE00BF4RFH31,iShares MSCI World Small Cap UCITS ETF USD Acc,ETF,,75.45927,small cap stocks;Russell 2000;interest rates;global small caps;credit conditions
+AAPL,US0378331005,Apple Inc.,STOCK,,1,Apple;iPhone;Apple Services;Apple AI

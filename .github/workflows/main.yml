@@ -1,0 +1,73 @@
+name: Daily Portfolio News Report
+
+on:
+  schedule:
+    # Runs every morning at 09:00 Europe/Berlin time year-round:
+    # 07:00 UTC in summer (CEST, UTC+2) and 08:00 UTC in winter (CET, UTC+1).
+    # The timezone check step ensures the report only sends once at 09:xx Berlin time.
+    - cron: "0 7 * * *"
+    - cron: "0 8 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  send-report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Europe/Berlin time (DST guard)
+        id: tz_check
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          BERLIN_HOUR=$(TZ="Europe/Berlin" date +%H)
+          echo "Current Europe/Berlin hour: ${BERLIN_HOUR}"
+          if [ "$BERLIN_HOUR" = "09" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.tz_check.outputs.run == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        if: steps.tz_check.outputs.run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        if: steps.tz_check.outputs.run == 'true'
+        run: pip install -r requirements.txt
+
+      - name: Run portfolio news agent
+        if: steps.tz_check.outputs.run == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
+          GEMINI_SEARCH_GROUNDING: ${{ vars.GEMINI_SEARCH_GROUNDING || 'false' }}
+          REPORT_LANGUAGE: ${{ vars.REPORT_LANGUAGE || 'de' }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+        run: python -m src.main
+
+      - name: Persist state.json to avoid duplicate news tomorrow
+        if: steps.tz_check.outputs.run == 'true'
+        run: |
+          if [ -f state.json ] && ! git diff --quiet state.json 2>/dev/null || [ -n "$(git status --porcelain state.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add state.json
+            git commit -m "chore: update seen news state [skip ci]"
+            git push
+          fi

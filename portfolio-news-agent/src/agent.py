@@ -203,7 +203,7 @@ def generate_daily_report(
         config.report_language,
     )
     response = None
-    max_attempts = 4
+    max_attempts = 10
     for attempt in range(1, max_attempts + 1):
         try:
             response = client.models.generate_content(

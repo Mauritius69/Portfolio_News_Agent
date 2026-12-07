@@ -236,8 +236,6 @@ def generate_daily_report(
             raise
 
     if getattr(response, "parsed", None) is not None and isinstance(response.parsed, DailyReport):
-
-    if getattr(response, "parsed", None) is not None and isinstance(response.parsed, DailyReport):
         return response.parsed
 
     raw_text = (response.text or "").strip()

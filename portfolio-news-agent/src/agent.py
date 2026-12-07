@@ -200,17 +200,46 @@ def generate_daily_report(
         config.gemini_model,
         len(articles),
         config.report_language,
+    logger.info(
+        "Generating daily report with Gemini model '%s' (%d candidate articles, lang=%s)...",
+        config.gemini_model,
+        len(articles),
+        config.report_language,
     )
-    response = client.models.generate_content(
-        model=config.gemini_model,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            system_instruction=system_instruction,
-            temperature=0.2,
-            response_mime_type="application/json",
-            response_schema=DailyReport,
-        ),
-    )
+    response = None
+    max_attempts = 4
+    for attempt in range(1, max_attempts + 1):
+        try:
+            response = client.models.generate_content(
+                model=config.gemini_model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_instruction,
+                    temperature=0.2,
+                    response_mime_type="application/json",
+                    response_schema=DailyReport,
+                ),
+            )
+            break
+        except Exception as exc:
+            msg = str(exc)
+            is_transient = any(code in msg for code in ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED"))
+            if is_transient and attempt < max_attempts:
+                wait_seconds = 15 * attempt
+                logger.warning(
+                    "Gemini temporary error (attempt %d/%d): %s — retrying in %ds...",
+                    attempt,
+                    max_attempts,
+                    exc,
+                    wait_seconds,
+                )
+                import time
+
+                time.sleep(wait_seconds)
+                continue
+            raise
+
+    if getattr(response, "parsed", None) is not None and isinstance(response.parsed, DailyReport):
 
     if getattr(response, "parsed", None) is not None and isinstance(response.parsed, DailyReport):
         return response.parsed

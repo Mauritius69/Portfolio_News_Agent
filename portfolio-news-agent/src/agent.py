@@ -195,11 +195,7 @@ def generate_daily_report(
     )
     prompt = "\n\n".join(prompt_sections)
 
-    logger.info(
-        "Generating daily report with Gemini model '%s' (%d candidate articles, lang=%s)...",
-        config.gemini_model,
-        len(articles),
-        config.report_language,
+
     logger.info(
         "Generating daily report with Gemini model '%s' (%d candidate articles, lang=%s)...",
         config.gemini_model,
